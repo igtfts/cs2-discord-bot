@@ -15,8 +15,17 @@ function required(name: string): string {
   return value
 }
 
+/** Необязательная переменная: пустая строка считается «не задано». */
+function optional(name: string): string | undefined {
+  return process.env[name]?.trim() || undefined
+}
+
 export const config = {
   token: required('DISCORD_TOKEN'),
   clientId: required('DISCORD_CLIENT_ID'),
   guildId: required('DISCORD_GUILD_ID'),
+  /** Ключ Leetify API. Без него API работает, но с более жёсткими лимитами. */
+  leetifyApiKey: optional('LEETIFY_API_KEY'),
+  /** Путь к файлу базы SQLite. */
+  databasePath: optional('DATABASE_PATH') ?? 'data/bot.sqlite',
 } as const
