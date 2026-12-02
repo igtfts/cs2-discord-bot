@@ -21,7 +21,7 @@ client.once(Events.ClientReady, readyClient => {
     async () => {
       console.log('⏳ Подвожу итоги недели...')
       try {
-        console.log(await runWeeklyAwards(readyClient))
+        console.log((await runWeeklyAwards(readyClient)).report)
       } catch (error) {
         console.error('Ошибка при подведении итогов недели:', error)
       }

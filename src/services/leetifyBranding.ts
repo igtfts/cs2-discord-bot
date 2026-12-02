@@ -17,7 +17,14 @@ export interface BrandedMessage {
   files: AttachmentBuilder[]
 }
 
-export function withLeetifyBranding(embed: EmbedBuilder, profileUrl: string): BrandedMessage {
+/**
+ * Добавляет подпись Leetify. Если передано несколько карточек (embeds),
+ * подпись и значок ставятся на последнюю.
+ */
+export function withLeetifyBranding(embeds: EmbedBuilder | EmbedBuilder[], profileUrl: string): BrandedMessage {
+  const list = Array.isArray(embeds) ? embeds : [embeds]
+  const embed = list.at(-1)
+  if (!embed) return {embeds: [], files: []}
   const hasLogo = fs.existsSync(LOGO_PATH)
 
   embed
@@ -28,7 +35,7 @@ export function withLeetifyBranding(embed: EmbedBuilder, profileUrl: string): Br
   if (hasLogo) embed.setImage(`attachment://${LOGO_NAME}`)
 
   return {
-    embeds: [embed],
+    embeds: list,
     files: hasLogo ? [new AttachmentBuilder(LOGO_PATH, {name: LOGO_NAME})] : [],
   }
 }
