@@ -1,0 +1,18 @@
+# systemd-сервис: запускает бота при старте сервера и перезапускает при падении.
+# Установка: sudo cp deploy/cs2-bot.service /etc/systemd/system/ && sudo systemctl enable --now cs2-bot
+[Unit]
+Description=CS2 Discord stats bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/cs2-discord-bot
+ExecStart=/usr/bin/node dist/index.js
+Restart=always
+RestartSec=10
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target

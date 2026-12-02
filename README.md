@@ -161,6 +161,71 @@ npm run build   # компилирует TypeScript в JavaScript в папку 
 npm start       # запускает dist/index.js
 ```
 
+## Запуск на сервере Oracle Cloud (бесплатно, 24/7)
+
+Oracle Cloud Always Free даёт бесплатный Linux-сервер без ограничения по времени. Банковская карта нужна только для проверки личности.
+
+### 1. Зарегистрироваться
+
+1. Откройте https://www.oracle.com/cloud/free/ → **Start for free**.
+2. **Home Region** выберите `Germany Central (Frankfurt)`: он ближе всего к Украине. Поменять регион потом нельзя.
+3. Подтвердите карту. Деньги не списываются, может пройти временная блокировка около 1 $.
+
+### 2. Создать SSH-ключ на Mac
+
+SSH-ключ — это пара файлов, по которым сервер узнаёт ваш компьютер вместо пароля.
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/oracle_cs2 -N ""
+cat ~/.ssh/oracle_cs2.pub   # это публичная часть, её можно показывать
+```
+
+### 3. Создать сервер
+
+1. В консоли Oracle: **Compute → Instances → Create instance**.
+2. **Image:** `Canonical Ubuntu 24.04`.
+3. **Shape:** `Ampere VM.Standard.A1.Flex`, 1 OCPU и 6 GB памяти (бесплатно). Если пишет «Out of capacity», возьмите `VM.Standard.E2.1.Micro` (тоже бесплатный).
+4. **Add SSH keys → Paste public keys**: вставьте вывод команды `cat ~/.ssh/oracle_cs2.pub`.
+5. **Create**. Через 1–2 минуты скопируйте **Public IP address**.
+
+Входящие порты открывать не нужно: бот сам подключается к Discord.
+
+### 4. Установить бота
+
+На Mac (вместо `IP` подставьте адрес сервера):
+
+```bash
+ssh -i ~/.ssh/oracle_cs2 ubuntu@IP 'curl -fsSL https://raw.githubusercontent.com/igtfts/cs2-discord-bot/main/deploy/setup-server.sh | bash'
+```
+
+### 5. Перенести настройки и базу
+
+1. Остановите бота на Mac (`Ctrl + C`), чтобы не работали две копии.
+2. Скопируйте `.env`, базу привязок и значок:
+   ```bash
+   cd ~/Documents/Repositories/cs2-discord-bot
+   ssh -i ~/.ssh/oracle_cs2 ubuntu@IP 'mkdir -p ~/cs2-discord-bot/data'
+   scp -i ~/.ssh/oracle_cs2 .env ubuntu@IP:~/cs2-discord-bot/.env
+   scp -i ~/.ssh/oracle_cs2 data/bot.sqlite ubuntu@IP:~/cs2-discord-bot/data/
+   scp -i ~/.ssh/oracle_cs2 assets/leetify-logo.png* ubuntu@IP:~/cs2-discord-bot/assets/
+   ```
+3. Запустите:
+   ```bash
+   ssh -i ~/.ssh/oracle_cs2 ubuntu@IP 'sudo systemctl start cs2-bot && sleep 5 && journalctl -u cs2-bot -n 20 --no-pager'
+   ```
+
+### Полезные команды на сервере
+
+| Команда | Что делает |
+|---|---|
+| `journalctl -u cs2-bot -f` | Смотреть логи в реальном времени |
+| `sudo systemctl restart cs2-bot` | Перезапустить бота (например, после правки `.env`) |
+| `bash ~/cs2-discord-bot/deploy/update.sh` | Обновить бота до свежей версии из `main` |
+
+### Чтобы Oracle не забрал сервер
+
+Oracle может забрать бесплатный сервер, если он неделю почти не нагружен, а бот нагружает его очень слабо. Надёжное решение: **Billing → Upgrade to Pay As You Go**. Бесплатные ресурсы остаются бесплатными, а простаивающие серверы больше не забирают. Создавайте только ресурсы с пометкой **Always Free**, и списаний не будет.
+
 ## Команды npm
 
 | Команда | Что делает |
