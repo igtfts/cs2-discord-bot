@@ -28,4 +28,14 @@ export const config = {
   leetifyApiKey: optional('LEETIFY_API_KEY'),
   /** Путь к файлу базы SQLite. */
   databasePath: optional('DATABASE_PATH') ?? 'data/bot.sqlite',
+
+  // ---- Еженедельная номинация «Снайпер» ----
+  /** Канал, куда бот пишет поздравление. */
+  statsChannelId: optional('STATS_CHANNEL_ID'),
+  /** Роль, которую получает лидер недели по убийствам. */
+  sniperRoleId: optional('SNIPER_ROLE_ID'),
+  /** Когда подводить итоги (формат cron). По умолчанию: понедельник, 12:00. */
+  weeklyCron: optional('WEEKLY_CRON') ?? '0 12 * * 1',
+  /** Часовой пояс для расписания. */
+  timezone: optional('TIMEZONE') ?? 'Europe/Kyiv',
 } as const

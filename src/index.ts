@@ -1,6 +1,8 @@
 import {Client, Events, GatewayIntentBits, MessageFlags} from 'discord.js'
 import {config} from './config.js'
+import cron from 'node-cron'
 import {commandsByName} from './commands/index.js'
+import {runSniperOfWeek} from './jobs/sniperOfWeek.js'
 
 // Intents: какие события бот получает от Discord. Для слэш-команд хватает Guilds,
 // поэтому в Developer Portal не нужно включать «привилегированные» intents.
@@ -8,6 +10,25 @@ const client = new Client({intents: [GatewayIntentBits.Guilds]})
 
 client.once(Events.ClientReady, readyClient => {
   console.log(`🤖 Бот ${readyClient.user.tag} запущен и готов к работе`)
+
+  // Еженедельные итоги по расписанию
+  if (!cron.validate(config.weeklyCron)) {
+    console.error(`❌ Неверное расписание WEEKLY_CRON: ${config.weeklyCron}`)
+    return
+  }
+  cron.schedule(
+    config.weeklyCron,
+    async () => {
+      console.log('⏳ Подвожу итоги недели...')
+      try {
+        console.log(await runSniperOfWeek(readyClient))
+      } catch (error) {
+        console.error('Ошибка при подведении итогов недели:', error)
+      }
+    },
+    {timezone: config.timezone, noOverlap: true},
+  )
+  console.log(`📅 Итоги недели по расписанию «${config.weeklyCron}» (${config.timezone})`)
 })
 
 client.on(Events.InteractionCreate, async interaction => {

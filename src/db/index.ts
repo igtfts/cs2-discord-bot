@@ -16,5 +16,13 @@ db.exec(`
     discord_id TEXT PRIMARY KEY,
     steam64_id TEXT NOT NULL UNIQUE,
     linked_at  TEXT NOT NULL DEFAULT (datetime('now'))
-  )
+  );
+
+  -- Итоги номинаций (это наши результаты, а не данные Leetify): кто и когда получил роль
+  CREATE TABLE IF NOT EXISTS awards (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    award      TEXT NOT NULL,
+    discord_id TEXT NOT NULL,
+    awarded_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
 `)
