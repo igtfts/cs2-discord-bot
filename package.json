@@ -2,16 +2,18 @@
   "name": "cs2-discord-bot",
   "version": "1.0.0",
   "type": "module",
-  "main": "index.js",
+  "main": "dist/index.js",
   "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "deploy-commands": "tsx src/deploy-commands.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "dev": "ts-node src/index.ts"
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "Discord-бот со статистикой CS2 для сервера друзей",
   "dependencies": {
     "discord.js": "^14.27.0",
     "dotenv": "^18.0.8",
@@ -20,7 +22,10 @@
   "devDependencies": {
     "@types/node": "^26.6.5",
     "@types/node-cron": "^3.0.11",
-    "ts-node": "^10.9.2",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

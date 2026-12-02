@@ -1,21 +1,22 @@
 import dotenv from 'dotenv'
-import type {PlayerMapping} from './types/index.js'
 
-dotenv.config()
+// Загружаем переменные из файла .env в process.env
+dotenv.config({quiet: true})
 
-export const TOKEN = process.env.DISCORD_TOKEN
-export const STEAM_API_KEY = process.env.STEAM_API_KEY
-export const CHANNEL_ID = process.env.CHANNEL_ID
-
-if (!TOKEN || !STEAM_API_KEY || !CHANNEL_ID) {
-  console.error(
-    '❌ Error: Please fill in all required variables in the .env file!',
-  )
-  process.exit(1)
+/** Достаёт обязательную переменную окружения или завершает программу с понятной ошибкой. */
+function required(name: string): string {
+  const value = process.env[name]?.trim()
+  if (!value) {
+    console.error(
+      `❌ Не задана переменная ${name}. Скопируйте .env.example в .env и заполните её.`,
+    )
+    process.exit(1)
+  }
+  return value
 }
 
-// List of players mapping Discord names to their SteamID64
-export const PLAYERS: PlayerMapping[] = [
-  {discordName: 'ИгрокОдин', steamId: '76561198000000001'},
-  {discordName: 'ИгрокДва', steamId: '76561198000000002'},
-]
+export const config = {
+  token: required('DISCORD_TOKEN'),
+  clientId: required('DISCORD_CLIENT_ID'),
+  guildId: required('DISCORD_GUILD_ID'),
+} as const
