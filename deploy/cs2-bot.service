@@ -1,0 +1,18 @@
+# systemd-сервис: запускает бота при старте сервера и перезапускает при падении.
+# __USER__ и __DIR__ подставляет deploy/setup-server.sh.
+[Unit]
+Description=CS2 Discord stats bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__DIR__
+ExecStart=/usr/bin/node dist/index.js
+Restart=always
+RestartSec=10
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target

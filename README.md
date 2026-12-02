@@ -161,6 +161,63 @@ npm run build   # компилирует TypeScript в JavaScript в папку 
 npm start       # запускает dist/index.js
 ```
 
+## Запуск на сервере Google Cloud (24/7)
+
+Бот работает на маленькой виртуальной машине `e2-micro`. Сама машина и диск входят в бесплатный тариф Google Cloud, но за внешний IPv4-адрес Google берёт около 3,65 $ в месяц ([прайс](https://cloud.google.com/vpc/network-pricing)). Пока действует стартовый кредит 300 $, платить не нужно.
+
+### 1. Создать сервер
+
+1. Откройте https://console.cloud.google.com → **Compute Engine → VM instances** (при первом входе нажмите **Enable**).
+2. **Create instance** и заполните:
+   - **Name:** `cs2-bot`;
+   - **Region:** `us-central1`, `us-east1` или `us-west1`. Только в этих регионах e2-micro бесплатна;
+   - **Machine type:** `e2-micro`;
+   - **OS and storage → Change:** `Ubuntu 24.04 LTS` (x86/64), **Boot disk type: Standard persistent disk** (по умолчанию стоит платный Balanced!), размер 20 ГБ;
+   - **Security → Manage access → Add item:** вставьте публичный SSH-ключ (строка `ssh-ed25519 ...`). Последнее слово строки Google сделает именем пользователя на сервере.
+3. **Create**. Через минуту скопируйте **External IP**.
+
+Входящие порты открывать не нужно: бот сам подключается к Discord.
+
+### 2. Не получить неожиданный счёт
+
+1. **Billing → Budgets & alerts → Create budget**: сумма 5 $, уведомления на 50 % и 100 %.
+2. Создавайте только `e2-micro` в регионах выше и диск Standard до 30 ГБ.
+
+### 3. Установить бота
+
+На Mac (вместо `USER` и `IP` подставьте имя из ключа и адрес сервера):
+
+```bash
+ssh -i ~/.ssh/oracle_cs2 USER@IP 'curl -fsSL https://raw.githubusercontent.com/igtfts/cs2-discord-bot/main/deploy/setup-server.sh | bash'
+```
+
+### 4. Перенести настройки и базу
+
+1. Остановите бота на Mac (`Ctrl + C`), чтобы не работали две копии.
+2. Скопируйте `.env`, базу привязок и значок:
+   ```bash
+   cd ~/Documents/Repositories/cs2-discord-bot
+   scp -i ~/.ssh/oracle_cs2 .env USER@IP:~/cs2-discord-bot/.env
+   scp -i ~/.ssh/oracle_cs2 data/bot.sqlite USER@IP:~/cs2-discord-bot/data/
+   scp -i ~/.ssh/oracle_cs2 assets/leetify-logo.png* USER@IP:~/cs2-discord-bot/assets/
+   ```
+3. Запустите:
+   ```bash
+   ssh -i ~/.ssh/oracle_cs2 USER@IP 'sudo systemctl start cs2-bot && sleep 5 && journalctl -u cs2-bot -n 20 --no-pager'
+   ```
+
+### Полезные команды на сервере
+
+| Команда | Что делает |
+|---|---|
+| `journalctl -u cs2-bot -f` | Смотреть логи в реальном времени |
+| `sudo systemctl restart cs2-bot` | Перезапустить бота (например, после правки `.env`) |
+| `bash ~/cs2-discord-bot/deploy/update.sh` | Обновить бота до свежей версии из `main` |
+
+### Когда закончится пробный период
+
+Пробный кредит действует 90 дней. Чтобы сервер не остановился, до окончания нажмите **Billing → Activate full account** (Upgrade). После этого будет списываться только плата за IP-адрес, около 3,65 $ в месяц.
+
 ## Команды npm
 
 | Команда | Что делает |
