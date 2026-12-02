@@ -1,6 +1,6 @@
 import {db} from './index.js'
 
-export type AwardName = 'sniper'
+export type AwardName = 'sniper' | 'bot_john'
 
 const insert = db.prepare<[string, string]>('INSERT INTO awards (award, discord_id) VALUES (?, ?)')
 const selectLast = db.prepare<[string], {discord_id: string}>(

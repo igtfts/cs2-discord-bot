@@ -29,13 +29,15 @@ export const config = {
   /** Путь к файлу базы SQLite. */
   databasePath: optional('DATABASE_PATH') ?? 'data/bot.sqlite',
 
-  // ---- Еженедельная номинация «Снайпер» ----
-  /** Канал, куда бот пишет поздравление. */
+  // ---- Еженедельные роли: «Снайпер» (лучший) и «Бот Джон» (худший) ----
+  /** Канал, куда бот пишет итоги недели. */
   statsChannelId: optional('STATS_CHANNEL_ID'),
-  /** Роль, которую получает лидер недели по убийствам. */
+  /** Роль лучшему по убийствам за матч. Пусто = номинация выключена. */
   sniperRoleId: optional('SNIPER_ROLE_ID'),
-  /** Минимум матчей за неделю, чтобы участвовать в номинации. */
-  sniperMinMatches: Number(optional('SNIPER_MIN_MATCHES') ?? 3),
+  /** Шуточная роль худшему по убийствам за матч. Пусто = номинация выключена. */
+  botJohnRoleId: optional('BOT_JOHN_ROLE_ID'),
+  /** Минимум матчей за неделю, чтобы участвовать в номинациях. */
+  minMatches: Number(optional('WEEKLY_MIN_MATCHES') ?? optional('SNIPER_MIN_MATCHES') ?? 3),
   /** Когда подводить итоги (формат cron). По умолчанию: понедельник, 12:00. */
   weeklyCron: optional('WEEKLY_CRON') ?? '0 12 * * 1',
   /** Часовой пояс для расписания. */

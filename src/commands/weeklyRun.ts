@@ -1,6 +1,6 @@
 import {MessageFlags, PermissionFlagsBits, SlashCommandBuilder} from 'discord.js'
 import type {Command} from './types.js'
-import {runSniperOfWeek} from '../jobs/sniperOfWeek.js'
+import {runWeeklyAwards} from '../jobs/weeklyAwards.js'
 
 export const weeklyRun: Command = {
   data: new SlashCommandBuilder()
@@ -11,7 +11,7 @@ export const weeklyRun: Command = {
 
   async execute(interaction) {
     await interaction.deferReply({flags: MessageFlags.Ephemeral})
-    const report = await runSniperOfWeek(interaction.client)
+    const report = await runWeeklyAwards(interaction.client)
     await interaction.editReply(report)
   },
 }
