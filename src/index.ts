@@ -1,100 +1,66 @@
-import {Client, GatewayIntentBits, EmbedBuilder} from 'discord.js'
-import type {TextChannel} from 'discord.js'
+import {Client, Events, GatewayIntentBits, MessageFlags} from 'discord.js'
+import {config} from './config.js'
 import cron from 'node-cron'
-import {TOKEN, STEAM_API_KEY, CHANNEL_ID, PLAYERS} from './config.js'
-import {getSteamStats} from './services/steamService.js'
-import type {PlayerStats} from './types/index.js'
+import {commandsByName} from './commands/index.js'
+import {runWeeklyAwards} from './jobs/weeklyAwards.js'
 
-// Initialize Discord client with necessary intents
-const client = new Client({
-  intents: [
-    GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMessages,
-    GatewayIntentBits.MessageContent,
-    GatewayIntentBits.GuildMembers,
-  ] as const,
+// Intents: какие события бот получает от Discord. Для слэш-команд хватает Guilds,
+// поэтому в Developer Portal не нужно включать «привилегированные» intents.
+const client = new Client({intents: [GatewayIntentBits.Guilds]})
+
+client.once(Events.ClientReady, readyClient => {
+  console.log(`🤖 Бот ${readyClient.user.tag} запущен и готов к работе`)
+
+  // Еженедельные итоги по расписанию
+  if (!cron.validate(config.weeklyCron)) {
+    console.error(`❌ Неверное расписание WEEKLY_CRON: ${config.weeklyCron}`)
+    return
+  }
+  cron.schedule(
+    config.weeklyCron,
+    async () => {
+      console.log('⏳ Подвожу итоги недели...')
+      try {
+        console.log((await runWeeklyAwards(readyClient)).report)
+      } catch (error) {
+        console.error('Ошибка при подведении итогов недели:', error)
+      }
+    },
+    {timezone: config.timezone, noOverlap: true},
+  )
+  console.log(`📅 Итоги недели по расписанию «${config.weeklyCron}» (${config.timezone})`)
 })
 
-/**
- * Generate and send the CS 2 leaderboard embed to the designated Discord channel
- */
-export async function sendLeaderboard(): Promise<void> {
-  const channel = (await client.channels.fetch(
-    CHANNEL_ID,
-  )) as TextChannel | null
-  if (!channel) {
-    console.error(
-      '❌ Failed to find the target channel for sending statistics!',
-    )
+client.on(Events.InteractionCreate, async interaction => {
+  if (!interaction.isChatInputCommand()) return
+
+  const command = commandsByName.get(interaction.commandName)
+  if (!command) {
+    console.warn(`Неизвестная команда: /${interaction.commandName}`)
     return
   }
 
-  const leaderboardData: PlayerStats[] = []
-
-  for (const p of PLAYERS) {
-    const stats = await getSteamStats(p.steamId, STEAM_API_KEY)
-    if (stats) {
-      leaderboardData.push({
-        discordName: p.discordName,
-        personaName: stats.personaName ?? p.discordName,
-        profileUrl: stats.profileUrl ?? '#',
-        avatar: stats.avatar ?? '',
-        playtimeHours: stats.playtimeHours ?? 0,
-      })
-    }
+  try {
+    await command.execute(interaction)
+  } catch (error) {
+    console.error(`Ошибка в команде /${interaction.commandName}:`, error)
+    const reply = {content: '⚠️ Что-то пошло не так, попробуйте позже.', flags: MessageFlags.Ephemeral} as const
+    if (interaction.replied || interaction.deferred) await interaction.followUp(reply)
+    else await interaction.reply(reply)
   }
+})
 
-  // Sort players descending by total CS 2 playtime hours
-  leaderboardData.sort(
-    (a, b) => (b.playtimeHours ?? 0) - (a.playtimeHours ?? 0),
-  )
-
-  // Build the rich embed message in Russian
-  const embed = new EmbedBuilder()
-    .setTitle('🏆 Таблица лидеров CS 2 (Steam Stats)')
-    .setDescription('Актуальная игровая активность участников сервера:')
-    .setColor(0x00ae86)
-    .setTimestamp()
-
-  leaderboardData.forEach((player, index) => {
-    const medals = ['🥇', '🥈', '🥉']
-    const place = medals[index] ?? `${index + 1}.`
-
-    embed.addFields({
-      name: `${place} ${player.discordName} (${player.personaName})`,
-      value: `⏱ Часов в CS 2: **${player.playtimeHours} ч.**\n🔗 [Профиль Steam](${player.profileUrl})`,
-      inline: false,
-    })
+// Корректное завершение по Ctrl+C или при остановке сервиса
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, () => {
+    console.log('👋 Останавливаю бота...')
+    void client.destroy().finally(() => process.exit(0))
   })
-
-  await channel.send({embeds: [embed]})
-  console.log('✅ Leaderboard successfully sent to Discord!')
 }
 
-client.once('ready', () => {
-  console.log(`🤖 Bot ${client.user?.tag} is online and ready!`)
-
-  // Schedule task using node-cron (Runs every day at 12:00 PM)
-  cron.schedule('0 12 * * *', () => {
-    console.log('⏳ Triggering scheduled leaderboard update...')
-    void sendLeaderboard()
-  })
-})
-
-// Handle manual command triggers via chat messages
-client.on('messageCreate', async message => {
-  if (message.author.bot) return
-
-  if (message.content === '!leaderboard') {
-    if (message.channelId !== CHANNEL_ID) {
-      await message.reply(
-        'Эту команду можно использовать только в специализированном канале статистики!',
-      )
-      return
-    }
-    await message.reply('⏳ Собираю актуальные данные из Steam...')
-    await sendLeaderboard()
-  }
-})
-
-void client.login(TOKEN)
+try {
+  await client.login(config.token)
+} catch (error) {
+  console.error('❌ Не удалось подключиться к Discord. Проверьте DISCORD_TOKEN в .env и интернет.', error)
+  process.exit(1)
+}
