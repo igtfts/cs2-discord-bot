@@ -76,3 +76,15 @@ export function prettyMap(name: string): string {
   const base = name.replace(/^(de|cs|ar)_/, '')
   return base.charAt(0).toUpperCase() + base.slice(1)
 }
+
+/** «25.11 – 02.12»: даты последних `days` дней */
+export function periodRange(days: number, timeZone: string, now = new Date()): string {
+  const fmt = new Intl.DateTimeFormat('ru-RU', {day: '2-digit', month: '2-digit', timeZone})
+  return `${fmt.format(new Date(now.getTime() - days * DAY_MS))} – ${fmt.format(now)}`
+}
+
+/** Полоска из 10 клеток: 🟩🟩🟩🟩🟩🟩⬛⬛⬛⬛ для 60% */
+export function progressBar(percent: number, cells = 10): string {
+  const filled = Math.round((Math.max(0, Math.min(100, percent)) / 100) * cells)
+  return '🟩'.repeat(filled) + '⬛'.repeat(cells - filled)
+}

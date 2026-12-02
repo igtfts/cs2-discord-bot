@@ -1,11 +1,23 @@
 import {EmbedBuilder, MessageFlags, SlashCommandBuilder} from 'discord.js'
 import type {Command} from './types.js'
+import {config} from '../config.js'
 import {getLinkByDiscordId} from '../db/links.js'
-import {getMatches, getProfile, LeetifyError, leetifyProfileUrl} from '../services/leetify.js'
-import {matchesInLastDays, prettyMap, summarize} from '../services/weeklyStats.js'
+import {getCurrentHolder} from '../db/awards.js'
+import {getMatches, getProfile, LeetifyError, leetifyProfileUrl, type LeetifyProfile} from '../services/leetify.js'
+import {
+  matchesInLastDays,
+  periodRange,
+  prettyMap,
+  progressBar,
+  summarize,
+  type PeriodStats,
+} from '../services/weeklyStats.js'
 import {withLeetifyBranding} from '../services/leetifyBranding.js'
 
 const DAYS = 7
+const GREEN = 0x3ba55d
+const RED = 0xed4245
+const PINK = 0xf84982
 
 export const stats: Command = {
   data: new SlashCommandBuilder()
@@ -38,39 +50,21 @@ export const stats: Command = {
       }
 
       const s = summarize(matchesInLastDays(matches, DAYS), link.steam64Id)
-      const profileUrl = leetifyProfileUrl(link.steam64Id)
+      const member = interaction.guild?.members.cache.get(target.id)
+      const name = member?.displayName ?? target.displayName
 
       const embed = new EmbedBuilder()
-        .setColor(0xf84982)
-        .setTitle(`📊 ${target.displayName}: CS2 за ${DAYS} дней`)
-        .setThumbnail(target.displayAvatarURL())
+        .setThumbnail(target.displayAvatarURL({size: 256}))
+        .setDescription(buildDescription(name, target.id, s, profile))
         .setTimestamp()
 
       if (s.matches === 0) {
-        embed.setDescription('За последнюю неделю матчей нет. Самое время собраться! 🎮')
+        embed.setColor(PINK)
       } else {
-        embed.addFields(
-          {name: 'Матчи', value: `${s.matches} (✅ ${s.wins} / ❌ ${s.losses}${s.draws ? ` / 🤝 ${s.draws}` : ''})`, inline: true},
-          {name: 'Винрейт', value: `${Math.round((s.wins / s.matches) * 100)}%`, inline: true},
-          {name: 'Убийств за матч', value: s.killsPerMatch.toFixed(1), inline: true},
-          {name: 'K/D', value: `${s.kd.toFixed(2)} (${s.kills}/${s.deaths})`, inline: true},
-          {name: 'ADR', value: s.adr.toFixed(1), inline: true},
-          {name: 'HS%', value: `${Math.round(s.hsPercent)}%`, inline: true},
-          {name: 'Эйсы', value: String(s.aces), inline: true},
-        )
-        if (s.topMap) {
-          embed.addFields({name: 'Любимая карта недели', value: `${prettyMap(s.topMap.name)} (${s.topMap.count})`, inline: true})
-        }
+        embed.setColor(s.wins >= s.losses ? GREEN : RED).addFields(...buildFields(s, profile))
       }
 
-      if (profile.ranks.leetify !== null) {
-        embed.addFields({name: 'Leetify Rating', value: String(profile.ranks.leetify), inline: true})
-      }
-      if (profile.ranks.premier) {
-        embed.addFields({name: 'Premier', value: String(profile.ranks.premier), inline: true})
-      }
-
-      await interaction.editReply(withLeetifyBranding(embed, profileUrl))
+      await interaction.editReply(withLeetifyBranding(embed, leetifyProfileUrl(link.steam64Id)))
     } catch (error) {
       if (error instanceof LeetifyError) {
         await interaction.editReply(`⚠️ ${error.message}`)
@@ -79,4 +73,53 @@ export const stats: Command = {
       throw error
     }
   },
+}
+
+function buildDescription(name: string, discordId: string, s: PeriodStats, profile: LeetifyProfile): string {
+  const lines = [`# 📊 ${name}`, `-# CS2 · последние ${DAYS} дней · ${periodRange(DAYS, config.timezone)}`]
+
+  // Действующие награды недели
+  const badges = [
+    getCurrentHolder('sniper') === discordId ? '🎯 **Действующий Снайпер недели**' : null,
+    getCurrentHolder('bot_john') === discordId ? '🤖 **Действующий Бот Джон недели**' : null,
+  ].filter((b): b is string => b !== null)
+  if (badges.length) lines.push(...badges)
+
+  if (s.matches === 0) {
+    lines.push('', '## 💤 Матчей за неделю нет', 'Самое время собраться! 🎮')
+    if (profile.ranks.premier) lines.push('', `🏅 **Premier:** ${profile.ranks.premier.toLocaleString('ru-RU')}`)
+    return lines.join('\n')
+  }
+
+  const winrate = Math.round((s.wins / s.matches) * 100)
+  lines.push(
+    '',
+    `## 🔫 ${s.killsPerMatch.toFixed(1)} убийств за матч`,
+    '',
+    `**Винрейт ${winrate}%**`,
+    progressBar(winrate),
+    `-# ✅ Победы: ${s.wins} · ❌ Поражения: ${s.losses}${s.draws ? ` · 🤝 Ничьи: ${s.draws}` : ''}`,
+  )
+  return lines.join('\n')
+}
+
+function buildFields(s: PeriodStats, profile: LeetifyProfile) {
+  const fields = [
+    {name: '🎮 Матчи', value: `**${s.matches}**`, inline: true},
+    {name: '⚔️ K/D', value: `**${s.kd.toFixed(2)}** (${s.kills}/${s.deaths})`, inline: true},
+    {name: '💥 ADR', value: `**${s.adr.toFixed(0)}**`, inline: true},
+    {name: '🎯 Хедшоты', value: `**${Math.round(s.hsPercent)}%**`, inline: true},
+    {name: '🔥 Эйсы', value: `**${s.aces}**`, inline: true},
+    {name: '⭐ MVP', value: `**${s.mvps}**`, inline: true},
+  ]
+  if (s.topMap) {
+    fields.push({name: '🗺️ Карта недели', value: `**${prettyMap(s.topMap.name)}** (${s.topMap.count})`, inline: true})
+  }
+  if (profile.ranks.premier) {
+    fields.push({name: '🏅 Premier', value: `**${profile.ranks.premier.toLocaleString('ru-RU')}**`, inline: true})
+  }
+  if (profile.ranks.leetify !== null) {
+    fields.push({name: '📈 Leetify Rating', value: `**${profile.ranks.leetify}**`, inline: true})
+  }
+  return fields
 }

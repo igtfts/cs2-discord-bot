@@ -10,7 +10,7 @@ import {config} from '../config.js'
 import {getAllLinks} from '../db/links.js'
 import {getCurrentHolder, saveAward, type AwardName} from '../db/awards.js'
 import {getMatches, leetifyProfileUrl} from '../services/leetify.js'
-import {matchesInLastDays, summarize, type PeriodStats} from '../services/weeklyStats.js'
+import {matchesInLastDays, periodRange, summarize, type PeriodStats} from '../services/weeklyStats.js'
 import {withLeetifyBranding} from '../services/leetifyBranding.js'
 
 const DAYS = 7
@@ -169,13 +169,6 @@ const SNIPER_LINES = [
 
 const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)] ?? ''
 
-const dateFmt = new Intl.DateTimeFormat('ru-RU', {day: '2-digit', month: '2-digit', timeZone: config.timezone})
-
-function weekRange(now = new Date()): string {
-  const from = new Date(now.getTime() - DAYS * 24 * 60 * 60 * 1000)
-  return `${dateFmt.format(from)} – ${dateFmt.format(now)}`
-}
-
 /** Крупно: убийства за матч; ниже строкой K/D, ADR, HS%, число матчей */
 function statLine(s: PeriodStats): string {
   return [
@@ -235,7 +228,7 @@ function buildMessage(ranked: Player[], results: AwardResult[], best: Player): B
   const embeds = [...results.map(awardEmbed), tableEmbed(ranked)]
 
   return {
-    content: [`# 🏆 Итоги недели CS2`, `-# ${weekRange()}`, winners.join(' ')].filter(Boolean).join('\n'),
+    content: [`# 🏆 Итоги недели CS2`, `-# ${periodRange(DAYS, config.timezone)}`, winners.join(' ')].filter(Boolean).join('\n'),
     ...withLeetifyBranding(embeds, leetifyProfileUrl(best.steam64Id)),
     // Пингуем только получивших роли, сами роли и остальных участников не трогаем
     allowedMentions: {users: winners.map(m => m.id)},
