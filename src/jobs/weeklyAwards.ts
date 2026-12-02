@@ -217,7 +217,7 @@ function tableEmbed(ranked: Player[]): EmbedBuilder {
   return new EmbedBuilder()
     .setColor(PINK)
     .setDescription(
-      ['### 📊 Таблица недели', ...rows, '', `-# Среднее число убийств за матч, учитываются игроки с ${config.minMatches}+ матчами`]
+      ['### 📊 Таблица недели', ...rows, '', `-# Среднее число убийств за матч в Premier, Competitive и FACEIT (Wingman не считается), учитываются игроки с ${config.minMatches}+ матчами`]
         .join('\n')
         .slice(0, 4096),
     )
