@@ -4,9 +4,10 @@ import {AttachmentBuilder, type EmbedBuilder} from 'discord.js'
 
 /**
  * Оформление по правилам Leetify: https://leetify.com/blog/leetify-api-developer-guidelines/
- *  - подпись «Data Provided by Leetify» с официальным логотипом, ведущая на https://leetify.com/;
+ *  - подпись «Data Provided by Leetify» с официальным значком, ведущая на https://leetify.com/;
  *  - заметная ссылка «View on Leetify».
- * Логотип скачайте из официальной папки (ссылка в README) и положите в assets/leetify-logo.png.
+ * Значок «Leetify Badge White Small.png» скачайте из официальной папки (ссылка в README)
+ * и положите в assets/leetify-logo.png.
  */
 const LOGO_PATH = path.resolve('assets/leetify-logo.png')
 const LOGO_NAME = 'leetify-logo.png'
@@ -20,12 +21,11 @@ export function withLeetifyBranding(embed: EmbedBuilder, profileUrl: string): Br
   const hasLogo = fs.existsSync(LOGO_PATH)
 
   embed
-    .setAuthor({
-      name: 'Data Provided by Leetify',
-      url: 'https://leetify.com/',
-      ...(hasLogo ? {iconURL: `attachment://${LOGO_NAME}`} : {}),
-    })
+    .setAuthor({name: 'Data Provided by Leetify', url: 'https://leetify.com/'})
     .addFields({name: '​', value: `**[View on Leetify](${profileUrl})**`})
+
+  // Официальный значок Leetify широкий, поэтому показываем его картинкой внизу сообщения
+  if (hasLogo) embed.setImage(`attachment://${LOGO_NAME}`)
 
   return {
     embeds: [embed],
