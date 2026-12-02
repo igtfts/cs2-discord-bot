@@ -49,14 +49,14 @@ async function run(client: Client, roleId: string, channelId: string): Promise<s
       const matches = await getMatches(link.steam64Id)
       if (!matches) continue
       const stats = summarize(matchesInLastDays(matches, DAYS), link.steam64Id)
-      if (stats.kills > 0) candidates.push({discordId: link.discordId, steam64Id: link.steam64Id, stats})
+      if (stats.matches >= config.sniperMinMatches) candidates.push({discordId: link.discordId, steam64Id: link.steam64Id, stats})
     } catch (error) {
       console.error(`Не удалось получить матчи ${link.steam64Id}:`, error)
     }
   }
 
-  // 2. Сортируем: больше убийств выше; при равенстве выше тот, у кого лучше K/D
-  candidates.sort((a, b) => b.stats.kills - a.stats.kills || b.stats.kd - a.stats.kd)
+  // 2. Сортируем по среднему числу убийств за матч; при равенстве по K/D
+  candidates.sort((a, b) => b.stats.killsPerMatch - a.stats.killsPerMatch || b.stats.kd - a.stats.kd)
 
   // 3. Победитель: первый из списка, кто ещё состоит на сервере
   let winner: {candidate: Candidate; member: GuildMember} | undefined
@@ -69,8 +69,8 @@ async function run(client: Client, roleId: string, channelId: string): Promise<s
   }
 
   if (!winner) {
-    console.log('🎯 Снайпер недели: никто не играл, роль остаётся у прежнего владельца')
-    return 'ℹ️ За неделю ни у кого нет матчей. Роль осталась у прежнего владельца.'
+    console.log('🎯 Снайпер недели: нет участников с нужным числом матчей, роль остаётся у прежнего владельца')
+    return `ℹ️ За неделю ни у кого нет ${config.sniperMinMatches}+ матчей. Роль осталась у прежнего владельца.`
   }
 
   // 4. Передаём роль
@@ -85,7 +85,7 @@ async function run(client: Client, roleId: string, channelId: string): Promise<s
     if (member.id !== winner.member.id) await member.roles.remove(role, 'Снайпер недели: новый лидер')
   }
   if (!winner.member.roles.cache.has(role.id)) {
-    await winner.member.roles.add(role, 'Снайпер недели: больше всех убийств за 7 дней')
+    await winner.member.roles.add(role, 'Снайпер недели: больше всех убийств за матч за 7 дней')
   }
   saveAward('sniper', winner.member.id)
 
@@ -97,7 +97,7 @@ async function run(client: Client, roleId: string, channelId: string): Promise<s
   const medals = ['🥇', '🥈', '🥉']
   const top = ranked
     .slice(0, 3)
-    .map(({candidate, member}, i) => `${medals[i]} ${member} — **${candidate.stats.kills}** убийств (${candidate.stats.matches} матч., K/D ${candidate.stats.kd.toFixed(2)})`)
+    .map(({candidate, member}, i) => `${medals[i]} ${member} — **${candidate.stats.killsPerMatch.toFixed(1)}** убийств за матч (${candidate.stats.matches} матч., K/D ${candidate.stats.kd.toFixed(2)})`)
     .join('\n')
 
   const embed = new EmbedBuilder()
@@ -107,9 +107,9 @@ async function run(client: Client, roleId: string, channelId: string): Promise<s
     .setDescription(
       [
         `Поздравляем ${winner.member}! ${sameWinner ? 'Роль остаётся у тебя ещё на неделю 💪' : `Ты получаешь роль ${role}.`}`,
-        `За 7 дней: **${s.kills}** убийств за ${s.matches} матч., K/D ${s.kd.toFixed(2)}, ADR ${s.adr.toFixed(1)}.`,
+        `За 7 дней: в среднем **${s.killsPerMatch.toFixed(1)}** убийств за матч (${s.kills} за ${s.matches} матч.), K/D ${s.kd.toFixed(2)}, ADR ${s.adr.toFixed(1)}.`,
         '',
-        '**Топ недели по убийствам**',
+        `**Топ недели** (убийств за матч, от ${config.sniperMinMatches} матчей)`,
         top,
       ].join('\n'),
     )
@@ -122,7 +122,7 @@ async function run(client: Client, roleId: string, channelId: string): Promise<s
     allowedMentions: {users: [winner.member.id]},
   })
 
-  return `✅ Снайпер недели: ${winner.member.displayName} (${s.kills} убийств). Участников с матчами: ${candidates.length}.`
+  return `✅ Снайпер недели: ${winner.member.displayName} (${s.killsPerMatch.toFixed(1)} убийств за матч). Участвовали: ${ranked.length}.`
 }
 
 async function fetchMember(guild: Guild, discordId: string): Promise<GuildMember | null> {

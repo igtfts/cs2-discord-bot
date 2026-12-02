@@ -7,6 +7,8 @@ export interface PeriodStats {
   draws: number
   kills: number
   deaths: number
+  /** Среднее число убийств за матч */
+  killsPerMatch: number
   /** K/D: убийства / смерти */
   kd: number
   /** ADR: средний урон за раунд */
@@ -59,6 +61,7 @@ export function summarize(matches: LeetifyMatch[], steam64Id: string): PeriodSta
     draws: s.draws,
     kills: s.kills,
     deaths: s.deaths,
+    killsPerMatch: s.matches ? s.kills / s.matches : 0,
     kd: s.deaths ? s.kills / s.deaths : s.kills,
     adr: s.rounds ? s.damage / s.rounds : 0,
     hsPercent: s.kills ? (s.hs / s.kills) * 100 : 0,

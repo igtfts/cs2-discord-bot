@@ -52,6 +52,7 @@ export const stats: Command = {
         embed.addFields(
           {name: 'Матчи', value: `${s.matches} (✅ ${s.wins} / ❌ ${s.losses}${s.draws ? ` / 🤝 ${s.draws}` : ''})`, inline: true},
           {name: 'Винрейт', value: `${Math.round((s.wins / s.matches) * 100)}%`, inline: true},
+          {name: 'Убийств за матч', value: s.killsPerMatch.toFixed(1), inline: true},
           {name: 'K/D', value: `${s.kd.toFixed(2)} (${s.kills}/${s.deaths})`, inline: true},
           {name: 'ADR', value: s.adr.toFixed(1), inline: true},
           {name: 'HS%', value: `${Math.round(s.hsPercent)}%`, inline: true},
