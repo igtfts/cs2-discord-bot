@@ -76,7 +76,7 @@ export const stats: Command = {
 }
 
 function buildDescription(name: string, discordId: string, s: PeriodStats, profile: LeetifyProfile): string {
-  const lines = [`# 📊 ${name}`, `-# CS2 · последние ${DAYS} дней · ${periodRange(DAYS, config.timezone)}`]
+  const lines = [`# 📊 ${name}`, `-# CS2 · последние ${DAYS} дней · ${periodRange(DAYS, config.timezone)} · Premier, Competitive, FACEIT`]
 
   // Действующие награды недели
   const badges = [

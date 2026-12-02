@@ -23,9 +23,15 @@ export interface PeriodStats {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** Матчи игрока за последние `days` дней. */
+/** Какие режимы учитываем: Premier, Competitive, FACEIT. Wingman (2×2) не считаем:
+ *  там меньше раундов и убийств, и он занижал бы среднее за матч. */
+export function isCountedMatch(match: LeetifyMatch): boolean {
+  return !match.data_source.toLowerCase().includes('wingman')
+}
+
+/** Учитываемые матчи игрока (без Wingman) за последние `days` дней. */
 export function matchesInLastDays(matches: LeetifyMatch[], days: number, now = Date.now()): LeetifyMatch[] {
-  return matches.filter(m => now - Date.parse(m.finished_at) < days * DAY_MS)
+  return matches.filter(m => isCountedMatch(m) && now - Date.parse(m.finished_at) < days * DAY_MS)
 }
 
 /** Считает сводку по матчам. Статистику игрока ищем по его SteamID64. */

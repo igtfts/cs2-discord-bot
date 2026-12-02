@@ -19,7 +19,7 @@ Discord-бот для сервера друзей. Цель: собирать с
 
 Роли переходят к новым владельцам каждую неделю, а в чат приходит одно сообщение с итогами и таблицей.
 
-Статистика берётся из [Leetify](https://leetify.com) (данные матчмейкинга, Premier, Wingman).
+Статистика берётся из [Leetify](https://leetify.com). Учитываются Premier, Competitive и FACEIT (если игрок привязал FACEIT в Leetify). Wingman не считается: там меньше раундов, и он занижал бы среднее число убийств за матч.
 
 Стек: TypeScript, [discord.js](https://discord.js.org) v14, SQLite ([better-sqlite3](https://github.com/WiseLibs/better-sqlite3)), Node.js 22+.
 
